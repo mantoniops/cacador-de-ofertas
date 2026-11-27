@@ -36,6 +36,11 @@ def load_env(path: Path) -> None:
             os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
+def _rotate(p: Path, max_bytes: int = 5_000_000) -> None:
+    if p.exists() and p.stat().st_size > max_bytes:
+        p.replace(p.with_suffix(p.suffix + ".1"))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Detecta ofertas muito abaixo da mediana de mercado.")
     ap.add_argument("--config", default=str(ROOT / "config.yaml"))
@@ -45,12 +50,18 @@ def main() -> int:
     ap.add_argument("--max-terms", type=int, default=None, help="termos de busca por loja nesta rodada (rodízio)")
     ap.add_argument("--sources", default=None, help="lista de coletores, ex.: kabum,pelando,vtex")
     ap.add_argument("--force", action="store_true", help="ignora o intervalo mínimo de cada fonte")
+    ap.add_argument("--log-file", default=None, help="grava o log em arquivo (uso no Agendador do Windows)")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args()
 
-    if hasattr(sys.stdout, "reconfigure"):
+    if a.log_file:
+        # pythonw.exe (sem janela) não tem console: manda saída e log para o arquivo
+        Path(a.log_file).parent.mkdir(parents=True, exist_ok=True)
+        _rotate(Path(a.log_file))
+        sys.stdout = sys.stderr = open(a.log_file, "a", encoding="utf-8", buffering=1)
+    elif hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
+    logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO, stream=sys.stderr,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     load_env(ROOT / ".env")
     cfg = yaml.safe_load(Path(a.config).read_text(encoding="utf-8"))

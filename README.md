@@ -36,6 +36,17 @@ python -m venv .venv; .\.venv\Scripts\pip install -r requirements.txt
 .\.venv\Scripts\python -m unittest discover -s tests       # testes
 ```
 
+## No seu PC (Agendador de Tarefas do Windows)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File instalar_windows.ps1
+```
+
+O script cria o ambiente, copia `.env.example` para `.env` (coloque o `TELEGRAM_BOT_TOKEN` nele) e
+registra a tarefa "Cacador de Ofertas", que roda a cada 15 minutos sem abrir janela enquanto você
+estiver conectado ao Windows. O log fica em `data\agente.log`. Rodando pela internet de casa, o
+Pelando e a Amazon também funcionam.
+
 ## Na nuvem (gratuito)
 
 O agente roda no GitHub Actions ([`.github/workflows/cacador.yml`](.github/workflows/cacador.yml))
