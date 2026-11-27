@@ -19,8 +19,8 @@ bugs de preço. Ele ignora o "de R$ X" das lojas e só alerta quando o vendedor 
 5. **Classificação**:
    - 🟢 **boa**: ≥25% abaixo da mediana, fora da variação normal e no menor preço já visto;
    - 🔥 **excelente**: ≥40% abaixo;
-   - 🐛 **bug**: ≥60% abaixo, preço de ~1/10 ou ~1/100 da mediana (erro de vírgula), queda súbita
-     de 50% no mesmo anúncio, ou preço abaixo da metade do mínimo plausível da categoria.
+   - 🐛 **bug**: ≥60% abaixo da mediana, preço de ~1/10 ou ~1/100 da mediana (erro de vírgula),
+     ou o mesmo anúncio visto há poucas horas e agora ≥60% mais barato (funciona desde o 1º dia).
 6. **Vendedor** (0 a 100): nota da loja, se é a própria loja que vende, CNPJ ativo e idade da
    empresa (BrasilAPI), pessoa física ou jurídica, reputação no marketplace e há quanto tempo o
    próprio agente vê esse vendedor. Desconto alto com vendedor fraco é tratado como **golpe

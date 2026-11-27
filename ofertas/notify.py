@@ -66,10 +66,19 @@ class Notifier:
 
     def _discover_chat(self) -> None:
         """Sem TELEGRAM_CHAT_ID: usa a conversa privada de quem deu /start no bot e guarda no banco."""
+        api = f"https://api.telegram.org/bot{self.token}"
         try:
-            r = requests.get(f"https://api.telegram.org/bot{self.token}/getUpdates", timeout=20).json()
+            me = requests.get(f"{api}/getMe", timeout=20).json()
+            if not me.get("ok"):
+                log.warning("Telegram: token recusado (%s). Confira o secret TELEGRAM_BOT_TOKEN.", me.get("description"))
+                return
+            log.info("Telegram: token pertence ao bot @%s", me["result"].get("username"))
+            r = requests.get(f"{api}/getUpdates", timeout=20).json()
         except (requests.RequestException, ValueError) as e:
             log.warning("Telegram: não foi possível ler /start: %s", e)
+            return
+        if not r.get("ok"):
+            log.warning("Telegram: getUpdates falhou (%s)", r.get("description"))
             return
         for u in reversed(r.get("result", [])):
             chat = (u.get("message") or {}).get("chat") or {}
@@ -105,8 +114,12 @@ class Notifier:
                 "price": o.effective_price, "median": base.median, "discount": s.discount,
                 "trust": tr.score, "url": o.url, "source": o.source, "dry_run": self.dry,
             }, ensure_ascii=False) + "\n")
-        if self.dry or not self.token or not self.chat:
+        if self.dry:
             return True
+        if not self.token or not self.chat:
+            # sem destino: NÃO marca como enviado, para alertar de novo quando o Telegram estiver ligado
+            log.warning("alerta não enviado: Telegram não configurado")
+            return False
         return self._post(text)
 
 

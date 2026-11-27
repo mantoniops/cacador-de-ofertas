@@ -55,6 +55,8 @@ class TestNormalize(unittest.TestCase):
             ("Organizador de Geladeira Electrolux Experience 0,7L", "geladeira", True),
             ("Conector De Celular Para Carga Motorola Moto G Xt1033", "smartphone", True),
             ("Placa Potência Geladeira Electrolux - RFE38", "geladeira", True),
+            ("Console para Máquina de Lavar Brastemp - W11372394", "lava_roupas", True),
+            ("Console PlayStation 5 Slim 1TB Edição Digital", "console", False),
             # produtos legítimos que não podem cair no filtro
             ("Apple iPhone 15 (128 GB) - Preto", "smartphone", False),
             ("Placa de Vídeo RTX 4060 Gigabyte Windforce 8GB", "placa_de_video", False),
@@ -141,10 +143,15 @@ class TestScoring(unittest.TestCase):
         b = build_baseline(r, "alvo", self.bc, 1000, now)
         self.assertEqual(b.median, 1000)
 
-    def test_no_reference_needs_floor(self):
+    def test_no_reference_only_own_listing_drop(self):
         b = build_baseline([], "x", self.bc, None)
-        self.assertEqual(score(900, b, self.sc, category_floor=1300).tier, "nada")
-        self.assertEqual(score(390, b, self.sc, category_floor=1300).tier, "bug")
+        # preço baixo sozinho (peça, item barato) não basta sem referência
+        self.assertEqual(score(390, b, self.sc, category_floor=1300).tier, "nada")
+        # o mesmo anúncio visto há 1h a R$ 4.000 e agora a R$ 399: bug
+        s = score(399, b, self.sc, category_floor=1300, prev_price=4000, prev_seen=time.time() - 3600)
+        self.assertEqual(s.tier, "bug")
+        # queda comum de 30% no anúncio não é bug
+        self.assertEqual(score(2800, b, self.sc, prev_price=4000, prev_seen=time.time() - 3600).tier, "nada")
 
     def test_sudden_drop(self):
         b = self.base([1000, 1010, 990, 1005, 995, 1000])

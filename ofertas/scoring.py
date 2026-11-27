@@ -75,11 +75,15 @@ def score(price: float, base: Baseline, cfg: dict, category_floor: float | None 
         bug.append(f"preço abaixo do mínimo plausível da categoria (R$ {category_floor:,.0f})")
 
     if base.median is None or base.source == "sem_referencia":
-        below_floor = bool(category_floor and price < category_floor * t.get("floor_factor", 0.5))
-        # se há alguma referência (mesmo fraca) e o preço não está bem abaixo dela, não é bug
+        # Sem referência de mercado, o sinal confiável é o PRÓPRIO anúncio: visto há pouco a R$ X, agora a <= 40% disso
+        own_drop = bool(prev_price and prev_seen and now - prev_seen <= 36 * 3600
+                        and price <= prev_price * (1 - t["bug_discount"]))
+        # "mínimo plausível da categoria": desligado por padrão (gera falso positivo com peças e itens baratos)
+        below_floor = bool(t.get("floor_bug", False) and category_floor
+                           and price < category_floor * t.get("floor_factor", 0.5))
         if base.median is not None and price >= base.median * (1 - t["excellent_discount"]):
-            below_floor = False
-        tier = "bug" if below_floor else "nada"
+            below_floor = own_drop = False
+        tier = "bug" if (own_drop or below_floor) else "nada"
         if base.median is not None:
             reasons.append(f"referência fraca ({base.n} obs., {base.stores} loja(s))")
         return Score(tier, None if base.median is None else 1 - price / base.median, None, False,

@@ -28,6 +28,7 @@ scoring:
     bug_discount: 0.60        # BUG: >= 60% abaixo, ou padrões de erro (1/10, 1/100, queda súbita)
     sudden_drop: 0.50
     floor_factor: 0.5         # preço < 50% do mínimo plausível da categoria = sinal de bug
+    floor_bug: false          # true = alerta bug só pelo mínimo da categoria, mesmo sem histórico (muito falso positivo)
 
 matching:
   threshold: 0.75             # semelhança mínima de título para considerar o mesmo produto
@@ -100,7 +101,8 @@ categories:
   processador:     {floor: 350,  keywords: [processador]}
   ssd:             {floor: 120,  keywords: [ssd]}
   memoria_ram:     {floor: 100,  keywords: [memoria ram, memoria ddr4, memoria ddr5]}
-  console:         {floor: 1500, keywords: [console, playstation 5, ps5, xbox series, nintendo switch]}
+  console:         {floor: 1500, keywords: [console playstation, console xbox, console nintendo, console ps5, videogame, playstation 5, ps5, xbox series, nintendo switch],
+                    exclude: [maquina de lavar, lavadora, fogao, geladeira, refrigerador]}
   smartwatch:      {floor: 150,  keywords: [smartwatch, apple watch, galaxy watch, relogio inteligente]}
   fone:            {floor: 60,   keywords: [fone de ouvido, airpods, galaxy buds, redmi buds, headphone, earbuds, buds]}
   geladeira:       {floor: 1300, keywords: [geladeira, refrigerador]}
