@@ -50,6 +50,7 @@ def main() -> int:
     ap.add_argument("--max-terms", type=int, default=None, help="termos de busca por loja nesta rodada (rodízio)")
     ap.add_argument("--sources", default=None, help="lista de coletores, ex.: kabum,pelando,vtex")
     ap.add_argument("--force", action="store_true", help="ignora o intervalo mínimo de cada fonte")
+    ap.add_argument("--test-telegram", default=None, metavar="TEXTO", help="envia uma mensagem de teste e sai")
     ap.add_argument("--log-file", default=None, help="grava o log em arquivo (uso no Agendador do Windows)")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args()
@@ -75,6 +76,11 @@ def main() -> int:
         cols = [c for c in cols if c.name in wanted or c.name.split(":")[0] in wanted]
     notifier = Notifier(cfg.get("alerts", {}), str(data_dir), dry_run=a.dry_run, db=db)
     max_terms = a.max_terms or cfg.get("max_terms_per_cycle")
+
+    if a.test_telegram:
+        ok = notifier._post(a.test_telegram)
+        print("mensagem de teste:", "enviada" if ok else "FALHOU")
+        return 0 if ok else 1
 
     if not a.loop:
         run_cycle(cfg, db, http, cols, notifier, dry_run=a.dry_run, max_terms=max_terms, force=a.force)

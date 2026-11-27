@@ -5,6 +5,8 @@ import html
 import json
 import logging
 import os
+import shutil
+import subprocess
 import time
 from pathlib import Path
 
@@ -93,7 +95,31 @@ class Notifier:
                 return
         log.warning("Telegram: nenhum /start encontrado; abra o bot e toque em Iniciar")
 
+    def _relay(self, text: str) -> bool:
+        """Sem token local: pede ao GitHub (workflow notificar.yml) para enviar com os secrets do repositório."""
+        gh = shutil.which("gh") or r"C:\Program Files\GitHub CLI\gh.exe"
+        repo = self.cfg.get("relay_github")
+        if not repo or not Path(gh).exists() and not shutil.which("gh"):
+            return False
+        try:
+            r = subprocess.run([gh, "workflow", "run", "notificar.yml", "-R", repo, "-f", f"texto={text[:4000]}"],
+                               capture_output=True, text=True, timeout=60,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.TimeoutExpired) as e:
+            log.warning("relay GitHub falhou: %s", e)
+            return False
+        if r.returncode != 0:
+            log.warning("relay GitHub falhou: %s", (r.stderr or r.stdout).strip()[:300])
+            return False
+        return True
+
+    @property
+    def can_deliver(self) -> bool:
+        return bool(self.token and self.chat) or bool(self.cfg.get("relay_github"))
+
     def _post(self, text: str) -> bool:
+        if not self.token:
+            return self._relay(text)
         try:
             r = requests.post(f"https://api.telegram.org/bot{self.token}/sendMessage", timeout=20, json={
                 "chat_id": self.chat, "text": text, "parse_mode": "HTML", "disable_web_page_preview": False})
@@ -116,7 +142,7 @@ class Notifier:
             }, ensure_ascii=False) + "\n")
         if self.dry:
             return True
-        if not self.token or not self.chat:
+        if not self.can_deliver:
             # sem destino: NÃO marca como enviado, para alertar de novo quando o Telegram estiver ligado
             log.warning("alerta não enviado: Telegram não configurado")
             return False

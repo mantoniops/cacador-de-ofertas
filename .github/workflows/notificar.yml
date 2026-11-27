@@ -1,0 +1,33 @@
+name: notificar-telegram
+
+# Envia uma mensagem ao Telegram usando os secrets do repositório.
+# O agente que roda no PC chama este workflow (gh workflow run), assim o token do bot
+# não precisa ficar guardado no computador.
+on:
+  workflow_dispatch:
+    inputs:
+      texto:
+        description: "Mensagem (HTML do Telegram)"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Enviar ao Telegram
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEXTO: ${{ inputs.texto }}
+        run: |
+          curl -sS --fail-with-body -o resposta.json \
+            "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT}" \
+            --data-urlencode "text=${TEXTO}" \
+            --data-urlencode "parse_mode=HTML" \
+          || { echo "Telegram recusou a mensagem"; python3 -c "import json;print(json.load(open('resposta.json')).get('description'))"; exit 1; }
+          echo "mensagem enviada"

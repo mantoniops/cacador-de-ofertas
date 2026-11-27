@@ -39,6 +39,9 @@ filters:
 alerts:
   min_tier: boa               # boa | excelente | bug
   send_scam_warnings: false   # true = também avisa "risco de golpe" (desconto alto + vendedor fraco)
+  # Sem TELEGRAM_BOT_TOKEN no PC, os alertas saem pelo workflow notificar.yml deste repositório
+  # (usa os secrets do GitHub; o PC só precisa do 'gh' logado)
+  relay_github: mantoniops/cacador-de-ofertas
 
 # ---------- confiabilidade ----------
 trust:
