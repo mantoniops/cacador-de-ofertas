@@ -1,0 +1,188 @@
+# ============================================================
+#  Caçador de ofertas — configuração
+#  Referência de preço = MEDIANA do mercado (nunca o "de R$ X")
+# ============================================================
+
+data_dir: data
+max_terms_per_cycle: 6        # termos por loja em cada rodada (rodízio cobre todos ao longo do dia)
+http:
+  min_delay_seconds: 2.5      # pausa mínima entre acessos ao mesmo site
+
+# ---------- referência de preço ----------
+baseline:
+  window_days: 90             # janela da mediana
+  min_observations: 5         # mínimo de pontos (anúncio x dia) para usar o histórico
+  min_days: 3                 # ...espalhados em pelo menos N dias
+  min_stores_current: 3       # sem histórico: aceita mediana de >= 3 lojas diferentes
+  exclude_own_recent_hours: 48  # a queda que está sendo avaliada não entra na própria referência
+  keep_days: 180
+
+# ---------- classificação ----------
+scoring:
+  tiers:
+    good_discount: 0.25       # BOA: >= 25% abaixo da mediana...
+    good_z: 2.0               # ...e fora da variação normal
+    good_requires_new_min: true  # ...e abaixo do menor preço já visto
+    excellent_discount: 0.40  # EXCELENTE: >= 40% abaixo
+    excellent_z: 3.0
+    bug_discount: 0.60        # BUG: >= 60% abaixo, ou padrões de erro (1/10, 1/100, queda súbita)
+    sudden_drop: 0.50
+    floor_factor: 0.5         # preço < 50% do mínimo plausível da categoria = sinal de bug
+
+matching:
+  threshold: 0.75             # semelhança mínima de título para considerar o mesmo produto
+
+filters:
+  allowed_conditions: [novo]  # descarta usado, recondicionado, vitrine, defeito, importado
+
+alerts:
+  min_tier: boa               # boa | excelente | bug
+  send_scam_warnings: false   # true = também avisa "risco de golpe" (desconto alto + vendedor fraco)
+
+# ---------- confiabilidade ----------
+trust:
+  min_score: 60               # abaixo disso não alerta
+  scam_discount: 0.50
+  marketplace_base: 45        # ponto de partida de um vendedor parceiro (sobe/desce com CNPJ, reputação, histórico)
+  unknown_seller_penalty: 15  # fonte não diz quem vende (agregadores, busca da Amazon antes da checagem)
+  allow_unknown_stores: false
+  community_hot: 300          # temperatura/curtidas que contam como aprovação da comunidade
+  stores:                     # nota base da loja quando ELA MESMA vende
+    Amazon:          {score: 92, aliases: [amazon.com.br, amazon brasil]}
+    KaBuM:           {score: 88, aliases: [kabum!, kabum]}
+    Magalu:          {score: 88, aliases: [magazine luiza, magazineluiza, magalu]}
+    Mercado Livre:   {score: 80, aliases: [mercadolivre, mercado libre, meli]}
+    Casas Bahia:     {score: 82, aliases: [casasbahia]}
+    Ponto:           {score: 82, aliases: [ponto frio, pontofrio]}
+    Extra:           {score: 78, aliases: [extra.com.br]}
+    Fast Shop:       {score: 88, aliases: [fastshop]}
+    Carrefour:       {score: 78, aliases: [carrefour.com.br]}
+    Americanas:      {score: 72, aliases: [americanas.com]}
+    Submarino:       {score: 72}
+    Shoptime:        {score: 72}
+    Pichau:          {score: 86}
+    Terabyte:        {score: 86, aliases: [terabyteshop, terabyte shop]}
+    Girafa:          {score: 72}
+    Leroy Merlin:    {score: 80}
+    WebContinental:  {score: 76, aliases: [web continental]}
+    Havan:           {score: 76}
+    Polishop:        {score: 76}
+    Samsung:         {score: 95, aliases: [samsung shop, loja samsung]}
+    Apple:           {score: 98, aliases: [apple store]}
+    Motorola:        {score: 95}
+    LG:              {score: 92}
+    Dell:            {score: 95}
+    Lenovo:          {score: 92}
+    Acer:            {score: 90, aliases: [acer store]}
+    Asus:            {score: 90, aliases: [asus store]}
+    Positivo:        {score: 85}
+    Brastemp:        {score: 95}
+    Consul:          {score: 95}
+    Electrolux:      {score: 95}
+    Philco:          {score: 88}
+    Britânia:        {score: 88, aliases: [britania]}
+    Mondial:         {score: 85}
+    Xiaomi:          {score: 85, aliases: [xiaomi store, mi store]}
+    # Marketplaces com muitos vendedores desconhecidos: nota baixa; só passa com vendedor verificado
+    AliExpress:      {score: 62, aliases: [aliexpress.com]}
+    Shopee:          {score: 58}
+
+# ---------- categorias-alvo ----------
+# floor = preço mínimo plausível de um item NOVO da categoria (abaixo da metade disso = sinal de bug)
+categories:
+  smartphone:      {floor: 450,  keywords: [smartphone, celular, iphone, galaxy s, galaxy a, galaxy z, galaxy m, moto g, moto e, motorola edge, moto edge, motorola razr, redmi note, redmi, poco x, poco f, poco m, xiaomi 14, xiaomi 15, xiaomi 16, realme, google pixel, oneplus, zenfone, rog phone],
+                    exclude: [buds, watch, smartband, mi band, redmi pad, galaxy tab, tablet]}
+  tablet:          {floor: 400,  keywords: [tablet, ipad, galaxy tab]}
+  notebook:        {floor: 1300, keywords: [notebook, laptop, macbook, chromebook, ultrabook]}
+  monitor:         {floor: 350,  keywords: [monitor]}
+  tv:              {floor: 650,  keywords: [smart tv, televisor, tv led, tv qled, tv oled, tv uhd, tv 4k, tv], exclude: [tv box, tvbox, tv stick, fire tv, antena]}
+  placa_de_video:  {floor: 800,  keywords: [placa de video, geforce rtx, radeon rx]}
+  processador:     {floor: 350,  keywords: [processador]}
+  ssd:             {floor: 120,  keywords: [ssd]}
+  memoria_ram:     {floor: 100,  keywords: [memoria ram, memoria ddr4, memoria ddr5]}
+  console:         {floor: 1500, keywords: [console, playstation 5, ps5, xbox series, nintendo switch]}
+  smartwatch:      {floor: 150,  keywords: [smartwatch, apple watch, galaxy watch, relogio inteligente]}
+  fone:            {floor: 60,   keywords: [fone de ouvido, airpods, galaxy buds, redmi buds, headphone, earbuds, buds]}
+  geladeira:       {floor: 1300, keywords: [geladeira, refrigerador]}
+  frigobar:        {floor: 600,  keywords: [frigobar]}
+  fogao:           {floor: 500,  keywords: [fogao, cooktop]}
+  lava_roupas:     {floor: 1000, keywords: [maquina de lavar, lavadora de roupas, lavadora, lava e seca, lava-roupas, lava roupas]}
+  lava_loucas:     {floor: 1300, keywords: [lava-loucas, lava loucas]}
+  micro_ondas:     {floor: 350,  keywords: [micro-ondas, microondas]}
+  ar_condicionado: {floor: 1300, keywords: [ar condicionado, ar-condicionado]}
+  air_fryer:       {floor: 180,  keywords: [air fryer, airfryer, fritadeira eletrica, fritadeira sem oleo]}
+  aspirador_robo:  {floor: 450,  keywords: [robo aspirador, aspirador robo]}
+  cafeteira:       {floor: 120,  keywords: [cafeteira, maquina de cafe]}
+
+# Termos usados na varredura das lojas (rodízio: max_terms_per_cycle por rodada)
+search_terms:
+  - smartphone
+  - iphone
+  - samsung galaxy
+  - motorola moto g
+  - xiaomi redmi
+  - tablet
+  - notebook
+  - notebook gamer
+  - macbook
+  - monitor
+  - monitor gamer
+  - placa de video
+  - processador
+  - ssd
+  - memoria ram
+  - smart tv
+  - console
+  - smartwatch
+  - fone de ouvido bluetooth
+  - geladeira
+  - frigobar
+  - fogao
+  - cooktop
+  - maquina de lavar
+  - lava e seca
+  - lava loucas
+  - micro-ondas
+  - ar condicionado
+  - air fryer
+  - robo aspirador
+  - cafeteira
+
+# ---------- fontes ----------
+sources:
+  kabum:
+    enabled: true
+    pages: 2
+    page_size: 100
+    interval_minutes: 40
+  vtex:                       # lojas oficiais de marcas (API pública VTEX)
+    enabled: true
+    pages: 1
+    interval_minutes: 120
+    stores:
+      - {name: Brastemp,       base_url: "https://www.brastemp.com.br",      terms: [geladeira, fogao, cooktop, maquina de lavar, lava e seca, lava loucas, micro-ondas, ar condicionado, frigobar]}
+      - {name: Consul,         base_url: "https://www.consul.com.br",        terms: [geladeira, fogao, cooktop, maquina de lavar, lava loucas, micro-ondas, ar condicionado, frigobar]}
+      - {name: Electrolux,     base_url: "https://loja.electrolux.com.br",   terms: [geladeira, fogao, cooktop, maquina de lavar, lava e seca, lava loucas, micro-ondas, ar condicionado, air fryer, aspirador robo]}
+      - {name: Motorola,       base_url: "https://www.motorola.com.br",      terms: [smartphone, moto g, motorola edge, razr, smartwatch, fone]}
+      - {name: Britânia,       base_url: "https://www.britania.com.br",      terms: [smart tv, air fryer, micro-ondas, ar condicionado, cafeteira, fogao]}
+      - {name: Philco,         base_url: "https://www.philco.com.br",        terms: [smart tv, air fryer, micro-ondas, ar condicionado, geladeira, notebook, cafeteira]}
+      - {name: WebContinental, base_url: "https://www.webcontinental.com.br", terms: [geladeira, fogao, maquina de lavar, smart tv, ar condicionado, micro-ondas, notebook, smartphone]}
+  amazon:
+    enabled: true
+    pages: 1
+    interval_minutes: 60      # melhor esforço: a Amazon costuma limitar robôs
+  mercadolivre:
+    enabled: true             # só funciona com ML_CLIENT_ID/ML_CLIENT_SECRET (app gratuito no ML)
+    pages: 2
+    interval_minutes: 60
+  promobit:                   # comunidade: cobre Magalu, Casas Bahia, ML, Fast Shop etc.
+    enabled: true
+    interval_minutes: 10
+    urls:
+      - https://www.promobit.com.br/promocoes/recentes/
+      - https://www.promobit.com.br/
+  pelando:
+    enabled: true
+    interval_minutes: 10
+    urls:
+      - https://www.pelando.com.br/recentes

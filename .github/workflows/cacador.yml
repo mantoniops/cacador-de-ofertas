@@ -1,0 +1,77 @@
+name: cacador-de-ofertas
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"     # a cada 20 min (o GitHub pode atrasar alguns minutos)
+  workflow_dispatch: {}         # permite rodar manualmente pela aba Actions
+
+permissions:
+  contents: write               # para salvar o resumo diário (mantém o agendamento ativo)
+
+concurrency:
+  group: cacador
+  cancel-in-progress: false
+
+jobs:
+  rodada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # O histórico de preços (SQLite) é guardado no cache do Actions entre as rodadas
+      - name: Restaurar histórico de preços
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: ofertas-db-${{ github.run_id }}
+          restore-keys: ofertas-db-
+
+      - name: Rodada do agente
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ML_CLIENT_ID: ${{ secrets.ML_CLIENT_ID }}
+          ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
+        run: python run.py --once
+
+      - name: Salvar histórico de preços
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: ofertas-db-${{ github.run_id }}
+
+      # Um commit pequeno por dia: o GitHub desativa agendamentos de repositórios sem atividade por 60 dias
+      - name: Resumo diário
+        if: always()
+        run: |
+          python - <<'EOF'
+          import sqlite3, json, time, pathlib
+          p = pathlib.Path("status/resumo.json"); p.parent.mkdir(exist_ok=True)
+          old = json.loads(p.read_text()) if p.exists() else {}
+          today = time.strftime("%Y-%m-%d")
+          if old.get("dia") == today or not pathlib.Path("data/ofertas.db").exists():
+              raise SystemExit
+          c = sqlite3.connect("data/ofertas.db")
+          q = lambda s: c.execute(s).fetchone()[0]
+          p.write_text(json.dumps({
+              "dia": today,
+              "produtos": q("select count(*) from products"),
+              "observacoes": q("select count(*) from observations"),
+              "vendedores": q("select count(*) from sellers"),
+              "alertas_total": q("select count(*) from alerts"),
+          }, indent=2))
+          EOF
+          if [ -n "$(git status --porcelain status)" ]; then
+            git config user.name "cacador-bot"
+            git config user.email "cacador-bot@users.noreply.github.com"
+            git add status && git commit -m "resumo diário" && git push
+          fi
