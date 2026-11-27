@@ -2,7 +2,9 @@ name: cacador-de-ofertas
 
 on:
   schedule:
-    - cron: "*/20 * * * *"     # a cada 20 min (o GitHub pode atrasar alguns minutos)
+    # a cada ~15 min, em minutos "quebrados": horários redondos (:00, :20...) são congestionados
+    # e o GitHub costuma atrasar ou pular execuções neles
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch: {}         # permite rodar manualmente pela aba Actions
 
 permissions:
